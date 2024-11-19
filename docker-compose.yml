@@ -1,0 +1,115 @@
+networks:
+    publicnet-network:
+        driver: bridge
+    privatenetweb-network:
+        driver: bridge
+    privatenetapi-network:
+        driver: bridge
+
+services:
+    traefik:
+        image: traefik:v2.10
+        container_name: traefik
+        command:
+            - "--api.insecure=true"
+            - "--providers.docker=true"
+            - "--providers.docker.exposedbydefault=false"
+            - "--entrypoints.web.address=:80"
+            - "--entrypoints.web-secure.address=:443"
+            - "--entrypoints.web.http.redirections.entryPoint.to=web-secure"
+            - "--entrypoints.web.http.redirections.entryPoint.scheme=https"
+            - "--log.level=DEBUG"
+        deploy:
+            resources:
+                limits:
+                    cpus: '0.50'
+                    memory: 512M
+                reservations:
+                    cpus: '0.25'
+                    memory: 256M
+        ports:
+            - "80:80"
+            - "443:443"
+        volumes:
+            - /var/run/docker.sock:/var/run/docker.sock:ro
+        networks:
+            - publicnet-network
+            - privatenetweb-network
+
+    cldinf-web:
+        container_name: cldinf-web
+        image: registry.gitlab.ost.ch:45023/ins-stud/cldinf/hs2024/g01/03-docker/cldinf-web:latest
+        restart: always
+        build:
+            context: ./web
+        deploy:
+            resources:
+                limits:
+                    cpus: '0.70'
+                    memory: 1G
+                reservations:
+                    cpus: '0.40'
+                    memory: 512M
+        depends_on:
+            - cldinf-api
+        networks:
+            - privatenetweb-network
+        labels:
+            - "traefik.enable=true"
+            - "traefik.http.routers.web-router.rule=Host(`cldinf-docker-g1.network.garden`)"
+            - "traefik.http.routers.web-router.entrypoints=websecure"
+            - "traefik.http.routers.web-router.tls.certresolver=defaultresolver"
+            - "traefik.http.services.cldinf-web.loadbalancer.server.port=8080"
+        environment:
+            - PORT=8080
+            - MODULE_NAME=cldinf
+            - GROUP_NAME=g1
+            - API_HOST=cldinf-api
+            - API_PORT=8080
+    
+
+    cldinf-api:
+        container_name: cldinf-api
+        image: registry.gitlab.ost.ch:45023/ins-stud/cldinf/hs2024/g01/03-docker/cldinf-api:latest
+        restart: always
+        build:
+            context: ./api
+        deploy:
+            resources:
+                limits:
+                    cpus: '1.00'
+                    memory: 1G
+                reservations:
+                    cpus: '0.50'
+                    memory: 512M
+        depends_on:
+            - postgres
+        networks:
+            - privatenetweb-network
+            - privatenetapi-network
+        environment:
+            - PG_USER=pgUser
+            - PG_PASSWORD=pgPassword
+            - PG_DATABASE=cldinf-db
+            - PG_HOST=cldinf-db
+
+    postgres:
+        image: postgres:17.1-alpine
+        container_name: postgres
+        restart: always
+        deploy:
+            resources:
+                limits:
+                    cpus: '1.00'
+                    memory: 2G
+                reservations:
+                    cpus: '0.50'
+                    memory: 1G
+        environment:
+            - POSTGRES_DB: cldinf-db
+            - POSTGRES_USER: pgUser
+            - POSTGRES_PASSWORD: pgPassword
+        volumes:
+            - postgres_data:/var/lib/postgresql/data
+        networks:
+            - privatenetapi-network
