@@ -106,10 +106,14 @@ services:
                     cpus: '0.50'
                     memory: 1G
         environment:
-            - POSTGRES_DB: cldinf-db
-            - POSTGRES_USER: pgUser
-            - POSTGRES_PASSWORD: pgPassword
+            - POSTGRES_DB=cldinf-db
+            - POSTGRES_USER=pgUser
+            - POSTGRES_PASSWORD=pgPassword
         volumes:
             - postgres_data:/var/lib/postgresql/data
         networks:
             - privatenetapi-network
+
+volumes:
+    postgres_data:
+        driver: local
