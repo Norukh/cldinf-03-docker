@@ -14,6 +14,7 @@ services:
             - "--api.insecure=true"
             - "--providers.docker=true"
             - "--providers.docker.exposedbydefault=false"
+            - "--providers.docker.network=publicnet-network"
             - "--entrypoints.web.address=:80"
             - "--entrypoints.web-secure.address=:443"
             - "--entrypoints.web.http.redirections.entryPoint.to=web-secure"
