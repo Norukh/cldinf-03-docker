@@ -1,4 +1,3 @@
-*Simple three tier application using new technologies.*
 # Three Tier Application
 Simple three tier application. The web application requests the api, which then makes a query to the connected database system. The application can only work if all components are configured correctly.
 ```
@@ -12,6 +11,31 @@ Simple three tier application. The web application requests the api, which then 
   │              │       │              │      │              │
   └──────────────┘       └──────────────┘      └──────────────┘
 ```
+## Docker Setup
+To dockerize the application follow our [instructions cookbook](doc/Lab03%20-%20Docker.pdf) written in German.
+
+### Deployment with Docker Compose
+The diagram below shows the setup of all the containers and networks defined in [docker-compose.yml](./docker-compose.yml).
+
+![Docker Compose Deployment Diagram](doc/Lab03_Docker_Infrastructure.png)
+
+To fire up the compose setup (with detached mode) run:
+```bash
+docker compose up -d
+```
+
+To stop it again:
+```bash
+docker compose down
+```
+
+You need to be in the same directory as the docker compose configuration to execute the commands.
+
+## CI / CD
+The project has a gitlab pipeline in place. 
+To edit the pipeline look at the file [.gitlab-ci.yml](./.gitlab-ci.yml).
+More details can be found in our [cookbook](doc/Lab03%20-%20Docker.pdf)
+
 ## Web
 Simple web application written with NodeJS. The application starts the webserver on port `8080` by default.
 

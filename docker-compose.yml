@@ -1,5 +1,3 @@
-version: "3.8"
-
 networks:
     publicnet:
         driver: bridge
@@ -73,14 +71,7 @@ services:
         image: registry.gitlab.ost.ch:45023/ins-stud/cldinf/hs2024/g01/03-docker/cldinf-api:latest
         hostname: cldinf-api
         restart: always
-        deploy:
-            resources:
-                limits:
-                    cpus: '1.00'
-                    memory: 1G
-                reservations:
-                    cpus: '0.50'
-                    memory: 512M
+
         depends_on:
             - postgres
         networks:
