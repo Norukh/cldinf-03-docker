@@ -1,25 +1,26 @@
+version: "3.8"
+
 networks:
-    publicnet-network:
+    publicnet:
         driver: bridge
-    privatenetweb-network:
+    privatenetweb:
+        internal: true
         driver: bridge
-    privatenetapi-network:
+    privatenetapi:
+        internal: true
         driver: bridge
 
 services:
     traefik:
-        image: traefik:v2.10
-        container_name: traefik
+        image: traefik:latest
         command:
-            - "--api.insecure=true"
             - "--providers.docker=true"
             - "--providers.docker.exposedbydefault=false"
-            - "--providers.docker.network=publicnet-network"
             - "--entrypoints.web.address=:80"
-            - "--entrypoints.web-secure.address=:443"
-            - "--entrypoints.web.http.redirections.entryPoint.to=web-secure"
+            - "--entrypoints.websecure.address=:443"
+            - "--entrypoints.web.http.redirections.entryPoint.to=websecure"
             - "--entrypoints.web.http.redirections.entryPoint.scheme=https"
-            - "--log.level=DEBUG"
+            - "--log.level=INFO"
         deploy:
             resources:
                 limits:
@@ -33,16 +34,14 @@ services:
             - "443:443"
         volumes:
             - /var/run/docker.sock:/var/run/docker.sock:ro
+            - ./traefik/certs:/etc/traefik/certs
         networks:
-            - publicnet-network
-            - privatenetweb-network
+            - publicnet
+            - privatenetweb
 
     cldinf-web:
-        container_name: cldinf-web
         image: registry.gitlab.ost.ch:45023/ins-stud/cldinf/hs2024/g01/03-docker/cldinf-web:latest
         restart: always
-        build:
-            context: ./web
         deploy:
             resources:
                 limits:
@@ -54,7 +53,7 @@ services:
         depends_on:
             - cldinf-api
         networks:
-            - privatenetweb-network
+            - privatenetweb
         labels:
             - "traefik.enable=true"
             - "traefik.http.routers.web-router.rule=Host(`cldinf-docker-g1.network.garden`)"
@@ -66,15 +65,14 @@ services:
             - MODULE_NAME=cldinf
             - GROUP_NAME=g1
             - API_HOST=cldinf-api
-            - API_PORT=8080
+            - API_PORT=8000
+        ports:
+            - "8080:8080"
     
-
     cldinf-api:
-        container_name: cldinf-api
         image: registry.gitlab.ost.ch:45023/ins-stud/cldinf/hs2024/g01/03-docker/cldinf-api:latest
+        hostname: cldinf-api
         restart: always
-        build:
-            context: ./api
         deploy:
             resources:
                 limits:
@@ -86,17 +84,19 @@ services:
         depends_on:
             - postgres
         networks:
-            - privatenetweb-network
-            - privatenetapi-network
+            - privatenetweb
+            - privatenetapi
         environment:
             - PG_USER=pgUser
             - PG_PASSWORD=pgPassword
             - PG_DATABASE=cldinf-db
             - PG_HOST=cldinf-db
+        ports:
+            - "8000:8000"
 
     postgres:
         image: postgres:17.1-alpine
-        container_name: postgres
+        hostname: cldinf-db
         restart: always
         deploy:
             resources:
@@ -113,7 +113,7 @@ services:
         volumes:
             - postgres_data:/var/lib/postgresql/data
         networks:
-            - privatenetapi-network
+            - privatenetapi
 
 volumes:
     postgres_data:

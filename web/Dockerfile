@@ -1,18 +1,23 @@
-# Use an official Node.js runtime as a base image
-FROM node:lts-alpine
+ARG NODE_VERSION=lts
+FROM node:${NODE_VERSION}-alpine
 
 # Create a non-root user to run the application
 RUN addgroup -g 1001 -S webusergroup && \
     adduser -u 1001 -S webuser -G webusergroup
 
-# Set the working directory
+# Use production node environment by default.
+ENV NODE_ENV=production
+
 WORKDIR /app
 
-# Copy the application code to the working directory
+# Copy the rest of the source files into the image.
 COPY . .
 
-# Install the application dependencies
-RUN npm install
+# Download dependencies as a separate step to take advantage of Docker's caching.
+# Leverage a cache mount to /root/.npm to speed up subsequent builds.
+# Leverage a bind mounts to package.json and package-lock.json to avoid having to copy them into
+# into this layer.
+RUN npm i --omit=dev
 
 # Change ownership of the working directory to the non-root user
 RUN chown -R webuser:webusergroup /app
@@ -20,5 +25,8 @@ RUN chown -R webuser:webusergroup /app
 # Switch to the non-root user
 USER webuser
 
-# Command to run the application
+# Expose the port that the application listens on.
+EXPOSE 8000
+
+# Run the application.
 CMD ["node", "bin/www"]
